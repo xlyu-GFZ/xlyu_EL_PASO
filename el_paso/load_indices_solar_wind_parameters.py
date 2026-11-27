@@ -22,7 +22,7 @@ from numpy.typing import NDArray
 import el_paso as ep
 from el_paso.utils import enforce_utc_timezone
 
-SW_Index = Literal["Kp", "Vsw", "Nsw", "Dst", "Pdyn", "BzIMF", "ByIMF", "G1", "G2", "G3", "W_params"]
+SW_Index = Literal["Kp", "Vsw", "Nsw", "Dst", "Pdyn", "BzIMF", "ByIMF", "G1", "G2", "G3", "W_params", "F107"]
 
 
 @overload
@@ -229,6 +229,14 @@ def load_indices_solar_wind_parameters(
                 w_var, time_var = _get_w_parameters(start_time, end_time, target_time_variable, w_parameter_method)
 
                 result = (w_var, time_var) if target_time_variable is None else w_var
+            case "F107":
+                output_df = swvo_io.f10_7.F107OMNI(base_data_path / "OMNI_low_res", prefer_env_var=True).read(
+                    start_time, end_time, download=True
+                )
+
+                result = _create_variables_from_data_frame(
+                    output_df, "f107", "10^-22 W/(m^2 Hz)", target_time_variable, "previous", "F107"
+                )
 
             case _:
                 msg = f"Requested invalid output: {requested_output}!"

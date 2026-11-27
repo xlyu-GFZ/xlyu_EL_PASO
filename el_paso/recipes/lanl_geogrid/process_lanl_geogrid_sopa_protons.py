@@ -148,7 +148,7 @@ def process_lanl_geogrid_sopa_protons(
     )
 
     variables["FPDU_SA"].apply_thresholds_on_data(lower_threshold=0)
-
+    variables["FPDU_SA"]._data *= 4 * np.pi
     # use (-180, 180] so slots near 0 deg do not wrap around inside a time bin
     lon = variables["SC_LON"].get_data(u.deg)
     variables["SC_LON"].set_data(np.where(lon > 180, lon - 360, lon), u.deg)

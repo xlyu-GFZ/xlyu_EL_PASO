@@ -29,6 +29,7 @@ ALL_SW_INDICES: list[SW_Index] = [
     "G2",
     "G3",
     "W_params",
+    "F107"
 ]
 
 

@@ -333,6 +333,7 @@ def process_arase_xep(
         "Energy_FEDO": xep_variables["Energy"],
         "Energy_FEDU": xep_variables["Energy"],
         "Alpha": xep_variables["AlphaLocal"],
+        "Alpha_range": alpha_range_var,
         "Alpha_Eq": xep_variables["Alpha_eq"],
         "R_Eq": orb_variables["R0"],
         "MLT": orb_variables["MLT"],

@@ -9,7 +9,8 @@ from typing import Literal
 
 import numpy as np
 from astropy import units as u
-
+import requests
+import re
 import el_paso as ep
 from el_paso.recipes.lanl_geogrid import LANLGeoGridSatellite
 from el_paso.recipes.lanl_geogrid._lanl_geogrid_extraction import extract_lanl_geogrid_ascii
@@ -44,7 +45,30 @@ def lanl_geogrid_mpa_ion_strategy(
         data_standard=ep.data_standards.GFZStandard(),
         file_format=file_format,
     )
+def find_available_lanl_satellites(start_time, end_time):
+    satellites_by_day = {}
 
+    curr_time = start_time
+    while curr_time < end_time:
+        year = curr_time.strftime("%Y")
+        day = curr_time.strftime("%Y%m%d")
+
+        url = (
+            "https://www.ngdc.noaa.gov/stp/space-weather/"
+            "satellite-data/satellite-systems/lanl_geogrid/"
+            f"data/LowRes/{year}/"
+        )
+
+        response = requests.get(url, timeout=30)
+        response.raise_for_status()
+
+        pattern = rf"{day}_LANL_GeoGrid_(\d+)_LowRes_MPA_"
+        satellites = sorted(set(re.findall(pattern, response.text)))
+
+        satellites_by_day[day] = satellites
+        curr_time += timedelta(days=1)
+
+    return satellites_by_day
 
 def process_lanl_geogrid_mpa_ions(
     start_time: datetime,
@@ -177,7 +201,6 @@ def process_lanl_geogrid_mpa_ions(
     variables["Energy_FIDU"].set_data(variables["Energy_FIDU"].get_data(u.keV), u.keV)
 
     variables["FIDU_SA"].apply_thresholds_on_data(lower_threshold=0)
-
     time_bin_methods = {
         "FIDU_SA": ep.TimeBinMethod.NanMedian,
         "Energy_FIDU": ep.TimeBinMethod.Repeat,
@@ -257,4 +280,32 @@ def process_lanl_geogrid_mpa_ions(
 
 
 if __name__ == "__main__":
-    ep.run_recipe_cli(process_lanl_geogrid_mpa_ions)
+        start_time = datetime(2013, 3, 16, tzinfo=timezone.utc)
+        end_time = datetime(2013, 3, 17, 23, 59, 59, tzinfo=timezone.utc)
+        satellites_by_day = find_available_lanl_satellites(
+        start_time,
+        end_time
+        )
+        for day_str, satellites in satellites_by_day.items():
+            day_start = datetime.strptime(
+                day_str,
+                "%Y%m%d",
+            ).replace(tzinfo=timezone.utc)
+
+            day_end = day_start + timedelta(days=1)
+
+            for satellite in satellites:
+                print(
+                    f"Processing {day_str}, satellite {satellite}"
+                )
+
+                process_lanl_geogrid_mpa_ions(
+                    start_time=day_start,
+                    end_time=day_end,
+                    satellite=satellite,
+                    mag_field="T89",
+                    num_cores=32,
+                    raw_data_path="/home/xlyu/LANL_Geotail/Raw_data",
+                    processed_data_path="/home/xlyu/LANL_Geotail/Processed_data",
+                )
+ #   ep.run_recipe_cli(process_lanl_geogrid_mpa_ions)
