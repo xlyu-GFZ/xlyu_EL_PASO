@@ -81,6 +81,7 @@ def process_goes_real_time(
     *,
     calculate_Lstar: bool = True,
     save_indices_sw: bool = False,
+    append: bool = True,
 ) -> None:
     """Process GOES real-time differential electron flux data into pitch-angle resolved phase space densities.
 
@@ -106,11 +107,12 @@ def process_goes_real_time(
         save_strategy (Literal["gfz", "netcdf"]): Strategy used to save the
             processed data. "gfz" saves using the GFZ format, "netcdf" saves monthly NetCDF files.
         skip_existing (bool): If True, skip downloading files that already exist on disk.
-        calculate_Lstar (bool): If True, also compute the L* magnetic field quantity. If False, the
-            expensive drift-shell tracing is skipped and L* is not saved, while L_m and InvK are still
-            computed. Defaults to True.
+        calculate_Lstar (bool): If True, also compute the L* magnetic field quantity.
+            Defaults to True.
         save_indices_sw (bool): If True, also save all solar wind indices and parameters,
             independent of this recipe's own output. Defaults to False.
+        append (bool): If True, append to existing output files instead of overwriting them.
+            Defaults to True.
     """
     # Part 1: specify source files to extract variables
     data_path_stem = f"{raw_data_path}/GOES/YYYY/MM/{satellite}/"
@@ -145,7 +147,7 @@ def process_goes_real_time(
         ep.ExtractionInfo(
             result_key="FEDO",
             name_or_column="flux",
-            unit=(u.cm**2 * u.s * u.sr * u.keV) ** (-1),
+            unit=(u.cm**2 * u.s * u.keV) ** (-1),
             dependent_variables=["time_tag", "energy"],
         ),
         ep.ExtractionInfo(
@@ -271,7 +273,7 @@ def process_goes_real_time(
     else:
         strategy = goes_realtime_netcdf_strategy(processed_data_path, mag_field, satellite)
 
-    ep.save(vars_to_save, strategy, start_time, end_time, time_var=binned_time_var, append=True)
+    ep.save(vars_to_save, strategy, start_time, end_time, time_var=binned_time_var, append=append)
 
     if save_indices_sw:
         process_solar_wind_indices(
